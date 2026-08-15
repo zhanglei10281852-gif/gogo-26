@@ -151,9 +151,18 @@ func (b BoundingBox) Expand(meters float64) (BoundingBox, error) {
 	if math.Abs(cosLat) > 1e-12 {
 		lonDelta = math.Min(180, latDelta/math.Abs(cosLat))
 	}
+	// span is the length of the box's eastward arc (East-West for a normal
+	// box, East-West+360 once it crosses the dateline).
+	span := b.East - b.West
+	if span < 0 {
+		span += 360
+	}
 	west, _ := NormalizeLongitude(b.West - lonDelta)
 	east, _ := NormalizeLongitude(b.East + lonDelta)
-	if lonDelta >= 180 {
+	// When the expanded arc reaches the full circle the box covers every
+	// longitude; clamp to the canonical full box instead of letting the
+	// normalized edges wrap back into a narrow band.
+	if span+2*lonDelta >= 360 {
 		west, east = -180, 180
 	}
 	return BoundingBox{South: math.Max(-90, b.South-latDelta), West: west, North: math.Min(90, b.North+latDelta), East: east}, nil
