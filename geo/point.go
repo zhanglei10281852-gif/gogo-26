@@ -151,10 +151,14 @@ func (b BoundingBox) Expand(meters float64) (BoundingBox, error) {
 	if math.Abs(cosLat) > 1e-12 {
 		lonDelta = math.Min(180, latDelta/math.Abs(cosLat))
 	}
-	west, _ := NormalizeLongitude(b.West - lonDelta)
-	east, _ := NormalizeLongitude(b.East + lonDelta)
-	if lonDelta >= 180 {
-		west, east = -180, 180
+	longitudeSpan := b.East - b.West
+	if b.CrossesDateline() {
+		longitudeSpan += 360
+	}
+	west, east := -180.0, 180.0
+	if longitudeSpan+2*lonDelta < 360 {
+		west, _ = NormalizeLongitude(b.West - lonDelta)
+		east, _ = NormalizeLongitude(b.East + lonDelta)
 	}
 	return BoundingBox{South: math.Max(-90, b.South-latDelta), West: west, North: math.Min(90, b.North+latDelta), East: east}, nil
 }
